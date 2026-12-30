@@ -55,6 +55,8 @@ def read_baseline(path: Path) -> dict[str, str]:
 
 
 def create_baseline(root: Path, filenames: list[str]) -> dict[str, str]:
+    if not filenames:
+        raise ValueError("At least one file is required to create a baseline.")
     baseline = {}
     for raw_name in filenames:
         name = validate_filename(raw_name)
