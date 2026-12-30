@@ -83,6 +83,20 @@ class IntegrityCheckerTests(unittest.TestCase):
                 self.assertEqual(main(), 0)
         self.assertIn('"Status": "UNCHANGED"', output.getvalue())
 
+    def test_symlink_cannot_escape_scan_directory(self):
+        outside = self.root.parent / (self.root.name + "-outside.txt")
+        outside.write_text("outside\\n", encoding="utf-8")
+        link = self.root / "records.txt"
+        link.unlink()
+        try:
+            link.symlink_to(outside)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlinks are unavailable on this platform")
+        create_baseline(self.root, ["records.txt"])
+        with self.assertRaisesRegex(ValueError, "outside scan directory"):
+            verify_files(self.root)
+        outside.unlink()
+
     def test_results_are_written_as_csv(self):
         create_baseline(self.root, ["records.txt"])
         verify_files(self.root)
