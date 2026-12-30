@@ -86,13 +86,13 @@ class IntegrityCheckerTests(unittest.TestCase):
     def test_symlink_cannot_escape_scan_directory(self):
         outside = self.root.parent / (self.root.name + "-outside.txt")
         outside.write_text("outside\\n", encoding="utf-8")
+        create_baseline(self.root, ["records.txt"])
         link = self.root / "records.txt"
         link.unlink()
         try:
             link.symlink_to(outside)
         except (OSError, NotImplementedError):
             self.skipTest("Symlinks are unavailable on this platform")
-        create_baseline(self.root, ["records.txt"])
         with self.assertRaisesRegex(ValueError, "outside scan directory"):
             verify_files(self.root)
         outside.unlink()
