@@ -31,6 +31,10 @@ class IntegrityCheckerTests(unittest.TestCase):
             hashlib.sha256(b"original\n").hexdigest().upper(),
         )
 
+    def test_empty_file_selection_cannot_create_baseline(self):
+        with self.assertRaisesRegex(ValueError, "At least one file"):
+            create_baseline(self.root, [])
+
     def test_unchanged_file_matches_baseline(self):
         create_baseline(self.root, ["records.txt"])
         self.assertEqual(verify_files(self.root)[0]["Status"], "UNCHANGED")
