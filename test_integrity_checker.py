@@ -164,6 +164,19 @@ class IntegrityCheckerTests(unittest.TestCase):
             verify_files(self.root)
         self.assertEqual(outside.read_text(encoding="utf-8"), "keep this file\\n")
 
+    def test_baseline_destination_cannot_overwrite_monitored_file(self):
+        original = (self.root / "records.txt").read_text(encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "cannot overwrite"):
+            create_baseline(self.root, ["records.txt"], self.root / "records.txt")
+        self.assertEqual((self.root / "records.txt").read_text(encoding="utf-8"), original)
+
+    def test_report_destination_cannot_overwrite_baseline_or_monitored_file(self):
+        create_baseline(self.root, ["records.txt"])
+        with self.assertRaisesRegex(ValueError, "cannot overwrite"):
+            verify_files(self.root, results_path=self.root / "records.txt")
+        with self.assertRaisesRegex(ValueError, "cannot overwrite"):
+            verify_files(self.root, results_path=self.root / "baseline_hashes.csv")
+
     def test_baseline_and_report_can_live_outside_scan_directory(self):
         for name in ("employee_records.txt", "security_policy.txt", "system_config.txt"):
             (self.root / name).write_text("sample\\n", encoding="utf-8")
