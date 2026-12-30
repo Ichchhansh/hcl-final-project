@@ -3,9 +3,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from integrity_checker import read_baseline
-
-from integrity_checker import create_baseline, sha256_file, verify_files
+from integrity_checker import (
+    create_baseline,
+    read_baseline,
+    sha256_file,
+    verify_files,
+)
 
 
 class IntegrityCheckerTests(unittest.TestCase):
@@ -19,7 +22,10 @@ class IntegrityCheckerTests(unittest.TestCase):
 
     def test_hash_is_sha256_of_file_bytes(self):
         import hashlib
-        self.assertEqual(sha256_file(self.root / "records.txt"), hashlib.sha256(b"original\n").hexdigest().upper())
+        self.assertEqual(
+            sha256_file(self.root / "records.txt"),
+            hashlib.sha256(b"original\n").hexdigest().upper(),
+        )
 
     def test_unchanged_file_matches_baseline(self):
         create_baseline(self.root, ["records.txt"])
@@ -37,26 +43,29 @@ class IntegrityCheckerTests(unittest.TestCase):
 
     def test_baseline_rejects_unix_and_windows_paths(self):
         baseline = self.root / "bad.csv"
-        baseline.write_text("File,Hash\\n../secret.txt," + "A" * 64 + "\\n", encoding="utf-8")
+        baseline.write_text("File,Hash\n../secret.txt," + "A" * 64 + "\n", encoding="utf-8")
         with self.assertRaises(ValueError):
             read_baseline(baseline)
-        baseline.write_text("File,Hash\\n..\\\\secret.txt," + "A" * 64 + "\\n", encoding="utf-8")
+        baseline.write_text("File,Hash\n..\\secret.txt," + "A" * 64 + "\n", encoding="utf-8")
         with self.assertRaises(ValueError):
             read_baseline(baseline)
 
     def test_baseline_rejects_incomplete_and_empty_rows(self):
         baseline = self.root / "empty.csv"
-        baseline.write_text("File,Hash\\n", encoding="utf-8")
+        baseline.write_text("File,Hash\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "no file entries"):
             read_baseline(baseline)
-        baseline.write_text("File,Hash\\nrecords.txt,\\n", encoding="utf-8")
+        baseline.write_text("File,Hash\nrecords.txt,\n", encoding="utf-8")
         with self.assertRaises(ValueError):
             read_baseline(baseline)
 
     def test_baseline_rejects_duplicate_entries(self):
         baseline = self.root / "duplicate.csv"
         digest = "A" * 64
-        baseline.write_text(f"File,Hash\\nrecords.txt,{digest}\\nrecords.txt,{digest}\\n", encoding="utf-8")
+        baseline.write_text(
+            f"File,Hash\nrecords.txt,{digest}\nrecords.txt,{digest}\n",
+            encoding="utf-8",
+        )
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             read_baseline(baseline)
 
