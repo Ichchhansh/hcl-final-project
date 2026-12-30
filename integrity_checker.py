@@ -3,6 +3,7 @@ import argparse
 import csv
 import hashlib
 import json
+import sys
 from pathlib import Path, PureWindowsPath
 
 BASELINE_NAME = "baseline_hashes.csv"
@@ -108,11 +109,15 @@ def main() -> int:
     baseline_path = args.baseline.expanduser().resolve() if args.baseline else None
     report_path = args.report.expanduser().resolve() if args.report else None
     files = ["employee_records.txt", "security_policy.txt", "system_config.txt"]
-    if args.init:
-        create_baseline(root, files, baseline_path)
-        print("Baseline created. Keep baseline_hashes.csv in a trusted, separate location for real monitoring.")
-        return 0
-    results = verify_files(root, baseline_path, report_path)
+    try:
+        if args.init:
+            create_baseline(root, files, baseline_path)
+            print("Baseline created. Keep the reference in a trusted location.")
+            return 0
+        results = verify_files(root, baseline_path, report_path)
+    except (OSError, ValueError) as error:
+        print(f"Integrity check failed: {error}", file=sys.stderr)
+        return 2
     if args.json:
         print(json.dumps(results, indent=2))
     else:
