@@ -2,7 +2,7 @@ import csv
 import tempfile
 import unittest
 import io
-from contextlib import redirect_stdout
+from contextlib import redirect_stdout, redirect_stderr
 from unittest.mock import patch
 from pathlib import Path
 
@@ -175,6 +175,16 @@ class IntegrityCheckerTests(unittest.TestCase):
         results = verify_files(self.root, baseline, report)
         self.assertTrue(all(row["Status"] == "UNCHANGED" for row in results))
         self.assertTrue(report.is_file())
+
+    def test_cli_reports_invalid_baseline_without_traceback(self):
+        baseline = self.root / "baseline_hashes.csv"
+        baseline.write_text("invalid header\\n", encoding="utf-8")
+        errors = io.StringIO()
+        with patch("sys.argv", ["integrity_checker.py", "--root", str(self.root)]):
+            with redirect_stderr(errors):
+                self.assertEqual(main(), 2)
+        self.assertIn("Integrity check failed:", errors.getvalue())
+        self.assertNotIn("Traceback", errors.getvalue())
 
     def test_cli_returns_nonzero_when_a_file_is_modified(self):
         for name in ("employee_records.txt", "security_policy.txt", "system_config.txt"):
