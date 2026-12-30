@@ -67,6 +67,15 @@ class IntegrityCheckerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             read_baseline(baseline)
 
+    def test_baseline_rejects_invalid_sha256_digests(self):
+        baseline = self.root / "invalid-hash.csv"
+        baseline.write_text("File,Hash\\nrecords.txt," + "G" * 64 + "\\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            read_baseline(baseline)
+        baseline.write_text("File,Hash\\nrecords.txt," + "A" * 63 + "\\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            read_baseline(baseline)
+
     def test_baseline_rejects_duplicate_entries(self):
         baseline = self.root / "duplicate.csv"
         digest = "A" * 64
