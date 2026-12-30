@@ -176,6 +176,21 @@ class IntegrityCheckerTests(unittest.TestCase):
         self.assertTrue(all(row["Status"] == "UNCHANGED" for row in results))
         self.assertTrue(report.is_file())
 
+    def test_cli_accepts_external_baseline_and_report_options(self):
+        for name in ("employee_records.txt", "security_policy.txt", "system_config.txt"):
+            (self.root / name).write_text("sample\\n", encoding="utf-8")
+        trusted = self.root.parent / (self.root.name + "-cli-trusted")
+        trusted.mkdir()
+        self.addCleanup(lambda: __import__("shutil").rmtree(trusted, ignore_errors=True))
+        baseline = trusted / "baseline.csv"
+        report = trusted / "reports" / "results.csv"
+        with patch("sys.argv", ["integrity_checker.py", "--init", "--root", str(self.root), "--baseline", str(baseline)]):
+            self.assertEqual(main(), 0)
+        with patch("sys.argv", ["integrity_checker.py", "--root", str(self.root), "--baseline", str(baseline), "--report", str(report), "--json"]):
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(), 0)
+        self.assertTrue(report.is_file())
+
     def test_cli_reports_invalid_baseline_without_traceback(self):
         baseline = self.root / "baseline_hashes.csv"
         baseline.write_text("invalid header\\n", encoding="utf-8")
