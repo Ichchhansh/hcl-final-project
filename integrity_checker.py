@@ -35,7 +35,7 @@ def safe_target(root: Path, name: str) -> Path:
 
 
 def read_baseline(path: Path) -> dict[str, str]:
-    with path.open("r", newline="", encoding="utf-8") as source:
+    with path.open("r", newline="", encoding="utf-8-sig") as source:
         reader = csv.DictReader(source)
         if reader.fieldnames != ["File", "Hash"]:
             raise ValueError("Baseline CSV must contain File and Hash columns.")
