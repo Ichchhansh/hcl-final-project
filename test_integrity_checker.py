@@ -47,7 +47,10 @@ class IntegrityCheckerTests(unittest.TestCase):
 
     def test_baseline_rejects_unexpected_columns(self):
         baseline = self.root / "wrong-columns.csv"
-        baseline.write_text("Name,Digest\\nrecords.txt," + "A" * 64 + "\\n", encoding="utf-8")
+        with baseline.open("w", newline="", encoding="utf-8") as output:
+            writer = csv.writer(output)
+            writer.writerow(["Name", "Digest"])
+            writer.writerow(["records.txt", "A" * 64])
         with self.assertRaisesRegex(ValueError, "File and Hash"):
             read_baseline(baseline)
 
