@@ -32,6 +32,16 @@ class IntegrityCheckerTests(unittest.TestCase):
             hashlib.sha256(b"original\n").hexdigest().upper(),
         )
 
+    def test_baseline_output_is_sorted_with_uppercase_hashes(self):
+        (self.root / "zeta.txt").write_text("zeta", encoding="utf-8")
+        (self.root / "alpha.txt").write_text("alpha", encoding="utf-8")
+        baseline = create_baseline(self.root, ["zeta.txt", "alpha.txt"])
+        self.assertEqual(list(baseline), ["zeta.txt", "alpha.txt"])
+        with (self.root / "baseline_hashes.csv").open(newline="", encoding="utf-8") as source:
+            rows = list(csv.DictReader(source))
+        self.assertEqual([row["File"] for row in rows], ["alpha.txt", "zeta.txt"])
+        self.assertTrue(all(row["Hash"] == row["Hash"].upper() for row in rows))
+
     def test_baseline_creation_rejects_duplicate_filenames(self):
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             create_baseline(self.root, ["records.txt", "records.txt"])
