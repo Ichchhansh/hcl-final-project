@@ -2,7 +2,7 @@
 import argparse
 import csv
 import hashlib
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 BASELINE_NAME = "baseline_hashes.csv"
 RESULTS_NAME = "integrity_results.csv"
@@ -16,6 +16,13 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest().upper()
 
 
+def validate_filename(name: str) -> str:
+    """Accept a single filename, never a path supplied by the baseline."""
+    if not name or name in {".", ".."} or Path(name).name != name or PureWindowsPath(name).name != name:
+        raise ValueError(f"Invalid file name in baseline: {name!r}")
+    return name
+
+
 def read_baseline(path: Path) -> dict[str, str]:
     with path.open("r", newline="", encoding="utf-8") as source:
         reader = csv.DictReader(source)
@@ -23,20 +30,26 @@ def read_baseline(path: Path) -> dict[str, str]:
             raise ValueError("Baseline CSV must contain File and Hash columns.")
         baseline = {}
         for row in reader:
-            name, expected = row["File"].strip(), row["Hash"].strip().upper()
-            if not name or Path(name).name != name:
-                raise ValueError(f"Invalid file name in baseline: {name!r}")
+            if not row or row.get("File") is None or row.get("Hash") is None:
+                raise ValueError("Baseline contains an incomplete row.")
+            name = validate_filename(row["File"].strip())
+            expected = row["Hash"].strip().upper()
             if len(expected) != 64 or any(c not in "0123456789ABCDEF" for c in expected):
                 raise ValueError(f"Invalid SHA-256 digest for {name}.")
             if name in baseline:
                 raise ValueError(f"Duplicate baseline entry: {name}")
             baseline[name] = expected
+        if not baseline:
+            raise ValueError("Baseline contains no file entries.")
         return baseline
 
 
 def create_baseline(root: Path, filenames: list[str]) -> dict[str, str]:
     baseline = {}
-    for name in filenames:
+    for raw_name in filenames:
+        name = validate_filename(raw_name)
+        if name in baseline:
+            raise ValueError(f"Duplicate file requested for baseline: {name}")
         target = root / name
         if not target.is_file():
             raise FileNotFoundError(f"Cannot baseline missing file: {name}")
