@@ -35,6 +35,22 @@ class IntegrityCheckerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "At least one file"):
             create_baseline(self.root, [])
 
+    def test_hash_streams_large_files_without_changing_digest(self):
+        import hashlib
+        payload = b"integrity-check-" * 20000
+        target = self.root / "large.bin"
+        target.write_bytes(payload)
+        self.assertEqual(
+            sha256_file(target),
+            hashlib.sha256(payload).hexdigest().upper(),
+        )
+
+    def test_baseline_rejects_unexpected_columns(self):
+        baseline = self.root / "wrong-columns.csv"
+        baseline.write_text("Name,Digest\\nrecords.txt," + "A" * 64 + "\\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "File and Hash"):
+            read_baseline(baseline)
+
     def test_unchanged_file_matches_baseline(self):
         create_baseline(self.root, ["records.txt"])
         self.assertEqual(verify_files(self.root)[0]["Status"], "UNCHANGED")
