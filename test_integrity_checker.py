@@ -206,6 +206,14 @@ class IntegrityCheckerTests(unittest.TestCase):
         self.assertIn("Integrity check failed:", errors.getvalue())
         self.assertNotIn("Traceback", errors.getvalue())
 
+    def test_cli_reports_missing_scan_directory_cleanly(self):
+        missing = self.root / "not-created"
+        errors = io.StringIO()
+        with patch("sys.argv", ["integrity_checker.py", "--root", str(missing)]):
+            with redirect_stderr(errors):
+                self.assertEqual(main(), 2)
+        self.assertIn("Integrity check failed:", errors.getvalue())
+
     def test_cli_returns_nonzero_when_a_file_is_modified(self):
         for name in ("employee_records.txt", "security_policy.txt", "system_config.txt"):
             (self.root / name).write_text("sample\\n", encoding="utf-8")
