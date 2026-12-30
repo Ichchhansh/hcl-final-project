@@ -97,6 +97,30 @@ class IntegrityCheckerTests(unittest.TestCase):
             verify_files(self.root)
         outside.unlink()
 
+    def test_baseline_symlink_cannot_read_outside_scan_directory(self):
+        create_baseline(self.root, ["records.txt"])
+        outside = self.root.parent / (self.root.name + "-baseline.csv")
+        outside.write_text("File,Hash\\nrecords.txt," + "A" * 64 + "\\n", encoding="utf-8")
+        self.addCleanup(lambda: outside.unlink(missing_ok=True))
+        baseline = self.root / "baseline_hashes.csv"
+        baseline.unlink()
+        try:
+            baseline.symlink_to(outside)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlinks are unavailable on this platform")
+        with self.assertRaisesRegex(ValueError, "outside scan directory"):
+            verify_files(self.root)
+
+    def test_results_symlink_cannot_write_outside_scan_directory(self):
+        create_baseline(self.root, ["records.txt"])
+        outside = self.root.parent / (self.root.name + "-results.csv")
+        outside.write_text("keep this file\\n", encoding="utf-8")
+        self.addCleanup(lambda: outside.unlink(missing_ok=True))
+        (self.root / "integrity_results.csv").symlink_to(outside)
+        with self.assertRaisesRegex(ValueError, "outside scan directory"):
+            verify_files(self.root)
+        self.assertEqual(outside.read_text(encoding="utf-8"), "keep this file\\n")
+
     def test_results_are_written_as_csv(self):
         create_baseline(self.root, ["records.txt"])
         verify_files(self.root)
