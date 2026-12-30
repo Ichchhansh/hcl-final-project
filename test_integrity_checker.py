@@ -286,6 +286,13 @@ class IntegrityCheckerTests(unittest.TestCase):
         with patch("sys.argv", ["integrity_checker.py", "--root", str(self.root)]):
             self.assertEqual(main(), 1)
 
+    def test_verification_results_are_sorted_by_filename(self):
+        (self.root / "zeta.txt").write_text("zeta", encoding="utf-8")
+        (self.root / "alpha.txt").write_text("alpha", encoding="utf-8")
+        create_baseline(self.root, ["zeta.txt", "alpha.txt"])
+        results = verify_files(self.root)
+        self.assertEqual([row["File"] for row in results], ["alpha.txt", "records.txt", "zeta.txt"])
+
     def test_results_are_written_as_csv(self):
         create_baseline(self.root, ["records.txt"])
         verify_files(self.root)
