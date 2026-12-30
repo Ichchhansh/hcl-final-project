@@ -60,6 +60,14 @@ class IntegrityCheckerTests(unittest.TestCase):
             hashlib.sha256(payload).hexdigest().upper(),
         )
 
+    def test_baseline_accepts_utf8_bom(self):
+        baseline = self.root / "bom.csv"
+        with baseline.open("w", newline="", encoding="utf-8-sig") as output:
+            writer = csv.writer(output)
+            writer.writerow(["File", "Hash"])
+            writer.writerow(["records.txt", sha256_file(self.root / "records.txt")])
+        self.assertEqual(read_baseline(baseline)["records.txt"], sha256_file(self.root / "records.txt"))
+
     def test_baseline_rejects_unexpected_columns(self):
         baseline = self.root / "wrong-columns.csv"
         with baseline.open("w", newline="", encoding="utf-8") as output:
