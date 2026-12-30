@@ -1,10 +1,14 @@
 import csv
 import tempfile
 import unittest
+import io
+from contextlib import redirect_stdout
+from unittest.mock import patch
 from pathlib import Path
 
 from integrity_checker import (
     create_baseline,
+    main,
     read_baseline,
     sha256_file,
     verify_files,
@@ -68,6 +72,16 @@ class IntegrityCheckerTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             read_baseline(baseline)
+
+    def test_cli_supports_custom_root_and_json_output(self):
+        for name in ("employee_records.txt", "security_policy.txt", "system_config.txt"):
+            (self.root / name).write_text("sample\\n", encoding="utf-8")
+        create_baseline(self.root, ["employee_records.txt", "security_policy.txt", "system_config.txt"])
+        output = io.StringIO()
+        with patch("sys.argv", ["integrity_checker.py", "--root", str(self.root), "--json"]):
+            with redirect_stdout(output):
+                self.assertEqual(main(), 0)
+        self.assertIn('"Status": "UNCHANGED"', output.getvalue())
 
     def test_results_are_written_as_csv(self):
         create_baseline(self.root, ["records.txt"])

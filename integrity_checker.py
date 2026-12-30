@@ -2,6 +2,7 @@
 import argparse
 import csv
 import hashlib
+import json
 from pathlib import Path, PureWindowsPath
 
 BASELINE_NAME = "baseline_hashes.csv"
@@ -81,16 +82,22 @@ def verify_files(root: Path) -> list[dict[str, str]]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Compare project files with saved SHA-256 hashes.")
     parser.add_argument("--init", action="store_true", help="Create or replace the baseline from current files.")
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent,
+                        help="Directory containing the monitored files and baseline.")
+    parser.add_argument("--json", action="store_true", help="Print verification results as JSON.")
     args = parser.parse_args()
-    root = Path(__file__).resolve().parent
+    root = args.root.expanduser().resolve()
     files = ["employee_records.txt", "security_policy.txt", "system_config.txt"]
     if args.init:
         create_baseline(root, files)
         print("Baseline created. Keep baseline_hashes.csv in a trusted, separate location for real monitoring.")
         return 0
     results = verify_files(root)
-    for item in results:
-        print(f'{item["File"]}: {item["Status"]}')
+    if args.json:
+        print(json.dumps(results, indent=2))
+    else:
+        for item in results:
+            print(f'{item["File"]}: {item["Status"]}')
     return 1 if any(item["Status"] != "UNCHANGED" for item in results) else 0
 
 
