@@ -103,12 +103,14 @@ def main() -> int:
                         help="Directory containing the monitored files.")
     parser.add_argument("--baseline", type=Path, help="Optional trusted baseline CSV path.")
     parser.add_argument("--report", type=Path, help="Optional verification report CSV path.")
+    parser.add_argument("--files", nargs="+", default=["employee_records.txt", "security_policy.txt", "system_config.txt"],
+                        help="Filenames to include when creating a baseline.")
     parser.add_argument("--json", action="store_true", help="Print verification results as JSON.")
     args = parser.parse_args()
     root = args.root.expanduser().resolve()
     baseline_path = args.baseline.expanduser().resolve() if args.baseline else None
     report_path = args.report.expanduser().resolve() if args.report else None
-    files = ["employee_records.txt", "security_policy.txt", "system_config.txt"]
+    files = args.files
     try:
         if args.init:
             create_baseline(root, files, baseline_path)
