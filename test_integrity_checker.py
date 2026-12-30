@@ -31,6 +31,10 @@ class IntegrityCheckerTests(unittest.TestCase):
             hashlib.sha256(b"original\n").hexdigest().upper(),
         )
 
+    def test_baseline_creation_rejects_duplicate_filenames(self):
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            create_baseline(self.root, ["records.txt", "records.txt"])
+
     def test_empty_file_selection_cannot_create_baseline(self):
         with self.assertRaisesRegex(ValueError, "At least one file"):
             create_baseline(self.root, [])
