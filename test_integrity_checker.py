@@ -200,6 +200,13 @@ class IntegrityCheckerTests(unittest.TestCase):
         self.assertTrue(all(row["Status"] == "UNCHANGED" for row in results))
         self.assertTrue(report.is_file())
 
+    def test_custom_report_cannot_overwrite_custom_baseline(self):
+        baseline = self.root.parent / (self.root.name + "-separate-baseline.csv")
+        self.addCleanup(lambda: baseline.unlink(missing_ok=True))
+        create_baseline(self.root, ["records.txt"], baseline)
+        with self.assertRaisesRegex(ValueError, "cannot overwrite"):
+            verify_files(self.root, baseline_path=baseline, results_path=baseline)
+
     def test_cli_accepts_external_baseline_and_report_options(self):
         for name in ("employee_records.txt", "security_policy.txt", "system_config.txt"):
             (self.root / name).write_text("sample\\n", encoding="utf-8")
