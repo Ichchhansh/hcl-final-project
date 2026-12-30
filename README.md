@@ -19,10 +19,12 @@ From this directory:
 ```bash
 python integrity_checker.py --init
 python integrity_checker.py
+python integrity_checker.py --json
+python integrity_checker.py --root ./sample-data
 python -m unittest -v
 ```
 
-The verification command writes `integrity_results.csv` and exits with status 1 if any monitored file is modified or missing. A zero exit status means all monitored files match the saved baseline.
+The verification command writes `integrity_results.csv` and exits with status 1 if any monitored file is modified or missing. A zero exit status means all monitored files match the saved baseline. Use `--root /path/to/scan` to check another directory or `--json` for machine-readable output. The checker rejects path traversal and symlinks that resolve outside the scan directory, including the baseline and report files.
 
 ## Demonstrate detection
 1. Run `python integrity_checker.py --init` once to save a clean baseline.
