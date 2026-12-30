@@ -60,6 +60,15 @@ class IntegrityCheckerTests(unittest.TestCase):
             hashlib.sha256(payload).hexdigest().upper(),
         )
 
+    def test_baseline_normalizes_lowercase_hashes(self):
+        baseline = self.root / "lowercase.csv"
+        digest = sha256_file(self.root / "records.txt").lower()
+        with baseline.open("w", newline="", encoding="utf-8") as output:
+            writer = csv.writer(output)
+            writer.writerow(["File", "Hash"])
+            writer.writerow(["records.txt", digest])
+        self.assertEqual(read_baseline(baseline)["records.txt"], digest.upper())
+
     def test_baseline_accepts_utf8_bom(self):
         baseline = self.root / "bom.csv"
         with baseline.open("w", newline="", encoding="utf-8-sig") as output:
