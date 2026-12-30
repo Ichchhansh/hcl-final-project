@@ -1,36 +1,42 @@
 # File Integrity Verification Using SHA-256
 
-## Project Overview
-This project demonstrates file integrity verification using the SHA-256 cryptographic hashing algorithm.
+## Project overview
+A small, cross-platform demonstration of file integrity monitoring. The checker calculates SHA-256 digests for sample files, stores a baseline in CSV, and reports whether each file is unchanged, modified, or missing.
 
-## Objective
-To detect unauthorized or accidental modifications to files by comparing their current SHA-256 hashes against previously generated baseline hashes.
+## Files
+- `employee_records.txt`, `security_policy.txt`, `system_config.txt`: sample files being monitored.
+- `baseline_hashes.csv`: trusted reference hashes.
+- `integrity_results.csv`: latest verification report.
+- `integrity_checker.py`: Python CLI for creating baselines and verifying files.
+- `test_integrity_checker.py`: automated unit tests.
 
-## Files Included
-- employee_records.txt
-- security_policy.txt
-- system_config.txt
-- baseline_hashes.csv
-- integrity_results.csv
+## Requirements
+Python 3.9 or later. The checker and its tests use only the Python standard library.
 
-## Methodology
-1. Create sample text files.
-2. Generate SHA-256 hashes for each file.
-3. Store the original hashes in baseline_hashes.csv.
-4. Modify employee_records.txt to simulate an integrity change.
-5. Recalculate the SHA-256 hashes.
-6. Compare current hashes with baseline hashes.
-7. Record the verification results in integrity_results.csv.
+## Run the checker
+From this directory:
 
-## Expected Results
-- employee_records.txt - MODIFIED
-- security_policy.txt - UNCHANGED
-- system_config.txt - UNCHANGED
+```bash
+python integrity_checker.py --init
+python integrity_checker.py
+python -m unittest -v
+```
 
-## Technology Used
-- Windows PowerShell
+The verification command writes `integrity_results.csv` and exits with status 1 if any monitored file is modified or missing. A zero exit status means all monitored files match the saved baseline.
+
+## Demonstrate detection
+1. Run `python integrity_checker.py --init` once to save a clean baseline.
+2. Edit `employee_records.txt` and save the change.
+3. Run `python integrity_checker.py` again.
+4. Confirm the report marks the edited file as `MODIFIED`.
+
+Re-create the baseline only when intentionally establishing a new trusted state.
+
+## Security note
+A baseline stored beside the files is suitable for a classroom demonstration, not a hostile environment: an attacker who can alter both the files and the baseline can hide changes. For real monitoring, protect or sign the baseline and store a trusted copy separately. SHA-256 detects content changes; it does not identify who made them or provide access control.
+
+## Technology
+- Python 3 standard library
+- SHA-256
+- CSV
 - Git and GitHub
-- SHA-256 Hash Algorithm
-
-## Conclusion
-The project demonstrates how cryptographic hashing can be used to identify file modifications and support basic file integrity monitoring.
