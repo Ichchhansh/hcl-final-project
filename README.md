@@ -26,7 +26,7 @@ python integrity_checker.py --root ./sample-data --baseline ../trusted/baseline.
 python -m unittest -v
 ```
 
-The verification command writes `integrity_results.csv`. Exit codes are: `0` when all files match, `1` when any monitored file is modified or missing, and `2` when the baseline or file access is invalid. The command prints a concise error to stderr for invalid inputs rather than a Python traceback. Use `--root /path/to/scan` to check another directory, `--files` to select files when creating a baseline, or `--json` for machine-readable output. The checker rejects path traversal and symlinks that resolve outside the scan directory for its default baseline and report files. Use explicit --baseline and --report paths to keep trusted reference data and output reports in separately controlled locations.
+The verification command writes `integrity_results.csv`. Exit codes are: `0` when all files match, `1` when any monitored file is modified or missing, and `2` when the baseline or file access is invalid. The command prints a concise error to stderr for invalid inputs rather than a Python traceback. Use `--root /path/to/scan` to check another directory, `--files` to select files when creating a baseline, or `--json` for machine-readable output. The checker accepts UTF-8 CSV baselines with or without a byte-order mark and normalizes lowercase SHA-256 digests. It rejects path traversal and symlinks that resolve outside the scan directory for its default baseline and report files. Use explicit --baseline and --report paths to keep trusted reference data and output reports in separately controlled locations.
 
 ## Demonstrate detection
 1. Run `python integrity_checker.py --init` once to save a clean baseline.
