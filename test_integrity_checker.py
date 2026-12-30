@@ -191,6 +191,11 @@ class IntegrityCheckerTests(unittest.TestCase):
                 self.assertEqual(main(), 0)
         self.assertTrue(report.is_file())
 
+    def test_cli_can_create_baseline_for_selected_files(self):
+        with patch("sys.argv", ["integrity_checker.py", "--init", "--root", str(self.root), "--files", "records.txt"]):
+            self.assertEqual(main(), 0)
+        self.assertEqual(read_baseline(self.root / "baseline_hashes.csv").keys(), {"records.txt"})
+
     def test_cli_reports_invalid_baseline_without_traceback(self):
         baseline = self.root / "baseline_hashes.csv"
         baseline.write_text("invalid header\\n", encoding="utf-8")
