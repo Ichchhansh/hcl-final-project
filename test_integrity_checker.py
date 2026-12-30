@@ -69,10 +69,16 @@ class IntegrityCheckerTests(unittest.TestCase):
 
     def test_baseline_rejects_invalid_sha256_digests(self):
         baseline = self.root / "invalid-hash.csv"
-        baseline.write_text("File,Hash\\nrecords.txt," + "G" * 64 + "\\n", encoding="utf-8")
+        with baseline.open("w", newline="", encoding="utf-8") as output:
+            writer = csv.writer(output)
+            writer.writerow(["File", "Hash"])
+            writer.writerow(["records.txt", "G" * 64])
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             read_baseline(baseline)
-        baseline.write_text("File,Hash\\nrecords.txt," + "A" * 63 + "\\n", encoding="utf-8")
+        with baseline.open("w", newline="", encoding="utf-8") as output:
+            writer = csv.writer(output)
+            writer.writerow(["File", "Hash"])
+            writer.writerow(["records.txt", "A" * 63])
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             read_baseline(baseline)
 
