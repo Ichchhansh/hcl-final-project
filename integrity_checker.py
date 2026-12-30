@@ -68,6 +68,9 @@ def create_baseline(root: Path, filenames: list[str], baseline_path: Path | None
             raise FileNotFoundError(f"Cannot baseline missing file: {name}")
         baseline[name] = sha256_file(target)
     output_path = baseline_path or safe_target(root, BASELINE_NAME)
+    monitored_paths = {safe_target(root, name).resolve() for name in baseline}
+    if output_path.resolve() in monitored_paths:
+        raise ValueError("Baseline destination cannot overwrite a monitored file.")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", newline="", encoding="utf-8") as output:
         writer = csv.writer(output)
@@ -88,6 +91,9 @@ def verify_files(root: Path, baseline_path: Path | None = None, results_path: Pa
             status = "UNCHANGED" if sha256_file(target) == expected else "MODIFIED"
         results.append({"File": name, "Status": status})
     output_path = results_path or safe_target(root, RESULTS_NAME)
+    monitored_paths = {safe_target(root, name).resolve() for name in baseline}
+    if output_path.resolve() in monitored_paths or output_path.resolve() == baseline_source.resolve():
+        raise ValueError("Report destination cannot overwrite the baseline or a monitored file.")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", newline="", encoding="utf-8") as output:
         writer = csv.DictWriter(output, fieldnames=["File", "Status"])
