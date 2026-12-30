@@ -187,6 +187,13 @@ class IntegrityCheckerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "cannot overwrite"):
             verify_files(self.root, results_path=self.root / "baseline_hashes.csv")
 
+    def test_baseline_creation_makes_missing_destination_directories(self):
+        destination_dir = self.root.parent / (self.root.name + "-new-trusted") / "nested"
+        self.addCleanup(lambda: __import__("shutil").rmtree(destination_dir.parent, ignore_errors=True))
+        baseline = destination_dir / "baseline.csv"
+        create_baseline(self.root, ["records.txt"], baseline)
+        self.assertTrue(baseline.is_file())
+
     def test_baseline_and_report_can_live_outside_scan_directory(self):
         for name in ("employee_records.txt", "security_policy.txt", "system_config.txt"):
             (self.root / name).write_text("sample\\n", encoding="utf-8")
