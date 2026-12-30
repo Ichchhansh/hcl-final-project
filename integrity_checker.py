@@ -64,7 +64,7 @@ def create_baseline(root: Path, filenames: list[str]) -> dict[str, str]:
         if not target.is_file():
             raise FileNotFoundError(f"Cannot baseline missing file: {name}")
         baseline[name] = sha256_file(target)
-    with (root / BASELINE_NAME).open("w", newline="", encoding="utf-8") as output:
+    with safe_target(root, BASELINE_NAME).open("w", newline="", encoding="utf-8") as output:
         writer = csv.writer(output)
         writer.writerow(["File", "Hash"])
         writer.writerows(sorted(baseline.items()))
@@ -72,7 +72,7 @@ def create_baseline(root: Path, filenames: list[str]) -> dict[str, str]:
 
 
 def verify_files(root: Path) -> list[dict[str, str]]:
-    baseline = read_baseline(root / BASELINE_NAME)
+    baseline = read_baseline(safe_target(root, BASELINE_NAME))
     results = []
     for name, expected in sorted(baseline.items()):
         target = safe_target(root, name)
@@ -81,7 +81,7 @@ def verify_files(root: Path) -> list[dict[str, str]]:
         else:
             status = "UNCHANGED" if sha256_file(target) == expected else "MODIFIED"
         results.append({"File": name, "Status": status})
-    with (root / RESULTS_NAME).open("w", newline="", encoding="utf-8") as output:
+    with safe_target(root, RESULTS_NAME).open("w", newline="", encoding="utf-8") as output:
         writer = csv.DictWriter(output, fieldnames=["File", "Status"])
         writer.writeheader()
         writer.writerows(results)
