@@ -121,6 +121,14 @@ class IntegrityCheckerTests(unittest.TestCase):
             verify_files(self.root)
         self.assertEqual(outside.read_text(encoding="utf-8"), "keep this file\\n")
 
+    def test_cli_returns_nonzero_when_a_file_is_modified(self):
+        for name in ("employee_records.txt", "security_policy.txt", "system_config.txt"):
+            (self.root / name).write_text("sample\\n", encoding="utf-8")
+        create_baseline(self.root, ["employee_records.txt", "security_policy.txt", "system_config.txt"])
+        (self.root / "security_policy.txt").write_text("tampered\\n", encoding="utf-8")
+        with patch("sys.argv", ["integrity_checker.py", "--root", str(self.root)]):
+            self.assertEqual(main(), 1)
+
     def test_results_are_written_as_csv(self):
         create_baseline(self.root, ["records.txt"])
         verify_files(self.root)
