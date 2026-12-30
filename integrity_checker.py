@@ -54,7 +54,7 @@ def read_baseline(path: Path) -> dict[str, str]:
         return baseline
 
 
-def create_baseline(root: Path, filenames: list[str]) -> dict[str, str]:
+def create_baseline(root: Path, filenames: list[str], baseline_path: Path | None = None) -> dict[str, str]:
     if not filenames:
         raise ValueError("At least one file is required to create a baseline.")
     baseline = {}
@@ -66,15 +66,18 @@ def create_baseline(root: Path, filenames: list[str]) -> dict[str, str]:
         if not target.is_file():
             raise FileNotFoundError(f"Cannot baseline missing file: {name}")
         baseline[name] = sha256_file(target)
-    with safe_target(root, BASELINE_NAME).open("w", newline="", encoding="utf-8") as output:
+    output_path = baseline_path or safe_target(root, BASELINE_NAME)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("w", newline="", encoding="utf-8") as output:
         writer = csv.writer(output)
         writer.writerow(["File", "Hash"])
         writer.writerows(sorted(baseline.items()))
     return baseline
 
 
-def verify_files(root: Path) -> list[dict[str, str]]:
-    baseline = read_baseline(safe_target(root, BASELINE_NAME))
+def verify_files(root: Path, baseline_path: Path | None = None, results_path: Path | None = None) -> list[dict[str, str]]:
+    baseline_source = baseline_path or safe_target(root, BASELINE_NAME)
+    baseline = read_baseline(baseline_source)
     results = []
     for name, expected in sorted(baseline.items()):
         target = safe_target(root, name)
@@ -83,7 +86,9 @@ def verify_files(root: Path) -> list[dict[str, str]]:
         else:
             status = "UNCHANGED" if sha256_file(target) == expected else "MODIFIED"
         results.append({"File": name, "Status": status})
-    with safe_target(root, RESULTS_NAME).open("w", newline="", encoding="utf-8") as output:
+    output_path = results_path or safe_target(root, RESULTS_NAME)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("w", newline="", encoding="utf-8") as output:
         writer = csv.DictWriter(output, fieldnames=["File", "Status"])
         writer.writeheader()
         writer.writerows(results)
@@ -94,16 +99,20 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Compare project files with saved SHA-256 hashes.")
     parser.add_argument("--init", action="store_true", help="Create or replace the baseline from current files.")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent,
-                        help="Directory containing the monitored files and baseline.")
+                        help="Directory containing the monitored files.")
+    parser.add_argument("--baseline", type=Path, help="Optional trusted baseline CSV path.")
+    parser.add_argument("--report", type=Path, help="Optional verification report CSV path.")
     parser.add_argument("--json", action="store_true", help="Print verification results as JSON.")
     args = parser.parse_args()
     root = args.root.expanduser().resolve()
+    baseline_path = args.baseline.expanduser().resolve() if args.baseline else None
+    report_path = args.report.expanduser().resolve() if args.report else None
     files = ["employee_records.txt", "security_policy.txt", "system_config.txt"]
     if args.init:
-        create_baseline(root, files)
+        create_baseline(root, files, baseline_path)
         print("Baseline created. Keep baseline_hashes.csv in a trusted, separate location for real monitoring.")
         return 0
-    results = verify_files(root)
+    results = verify_files(root, baseline_path, report_path)
     if args.json:
         print(json.dumps(results, indent=2))
     else:
