@@ -163,6 +163,19 @@ class IntegrityCheckerTests(unittest.TestCase):
             verify_files(self.root)
         self.assertEqual(outside.read_text(encoding="utf-8"), "keep this file\\n")
 
+    def test_baseline_and_report_can_live_outside_scan_directory(self):
+        for name in ("employee_records.txt", "security_policy.txt", "system_config.txt"):
+            (self.root / name).write_text("sample\\n", encoding="utf-8")
+        trusted_dir = self.root.parent / (self.root.name + "-trusted")
+        trusted_dir.mkdir()
+        self.addCleanup(lambda: __import__("shutil").rmtree(trusted_dir, ignore_errors=True))
+        baseline = trusted_dir / "baseline.csv"
+        report = trusted_dir / "reports" / "verification.csv"
+        create_baseline(self.root, ["employee_records.txt", "security_policy.txt", "system_config.txt"], baseline)
+        results = verify_files(self.root, baseline, report)
+        self.assertTrue(all(row["Status"] == "UNCHANGED" for row in results))
+        self.assertTrue(report.is_file())
+
     def test_cli_returns_nonzero_when_a_file_is_modified(self):
         for name in ("employee_records.txt", "security_policy.txt", "system_config.txt"):
             (self.root / name).write_text("sample\\n", encoding="utf-8")
