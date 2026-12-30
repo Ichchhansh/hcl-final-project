@@ -24,6 +24,15 @@ def validate_filename(name: str) -> str:
     return name
 
 
+def safe_target(root: Path, name: str) -> Path:
+    """Resolve a monitored filename and prevent symlinks escaping the scan root."""
+    base = root.resolve()
+    target = (base / validate_filename(name)).resolve()
+    if not target.is_relative_to(base):
+        raise ValueError(f"Monitored file resolves outside scan directory: {name!r}")
+    return target
+
+
 def read_baseline(path: Path) -> dict[str, str]:
     with path.open("r", newline="", encoding="utf-8") as source:
         reader = csv.DictReader(source)
@@ -51,7 +60,7 @@ def create_baseline(root: Path, filenames: list[str]) -> dict[str, str]:
         name = validate_filename(raw_name)
         if name in baseline:
             raise ValueError(f"Duplicate file requested for baseline: {name}")
-        target = root / name
+        target = safe_target(root, name)
         if not target.is_file():
             raise FileNotFoundError(f"Cannot baseline missing file: {name}")
         baseline[name] = sha256_file(target)
@@ -66,7 +75,7 @@ def verify_files(root: Path) -> list[dict[str, str]]:
     baseline = read_baseline(root / BASELINE_NAME)
     results = []
     for name, expected in sorted(baseline.items()):
-        target = root / name
+        target = safe_target(root, name)
         if not target.is_file():
             status = "MISSING"
         else:
