@@ -1,4 +1,5 @@
 import csv
+import json
 import tempfile
 import unittest
 import io
@@ -123,7 +124,7 @@ class IntegrityCheckerTests(unittest.TestCase):
         with patch("sys.argv", ["integrity_checker.py", "--root", str(self.root), "--json"]):
             with redirect_stdout(output):
                 self.assertEqual(main(), 0)
-        self.assertIn('"Status": "UNCHANGED"', output.getvalue())
+        self.assertEqual(json.loads(output.getvalue())[0]["Status"], "UNCHANGED")
 
     def test_symlink_cannot_escape_scan_directory(self):
         outside = self.root.parent / (self.root.name + "-outside.txt")
@@ -205,6 +206,15 @@ class IntegrityCheckerTests(unittest.TestCase):
                 self.assertEqual(main(), 2)
         self.assertIn("Integrity check failed:", errors.getvalue())
         self.assertNotIn("Traceback", errors.getvalue())
+
+    def test_cli_returns_nonzero_when_a_monitored_file_is_missing(self):
+        create_baseline(self.root, ["records.txt"])
+        (self.root / "records.txt").unlink()
+        output = io.StringIO()
+        with patch("sys.argv", ["integrity_checker.py", "--root", str(self.root)]):
+            with redirect_stdout(output):
+                self.assertEqual(main(), 1)
+        self.assertIn("MISSING", output.getvalue())
 
     def test_cli_reports_missing_scan_directory_cleanly(self):
         missing = self.root / "not-created"
