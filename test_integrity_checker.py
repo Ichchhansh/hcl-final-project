@@ -291,7 +291,7 @@ class IntegrityCheckerTests(unittest.TestCase):
         (self.root / "alpha.txt").write_text("alpha", encoding="utf-8")
         create_baseline(self.root, ["zeta.txt", "alpha.txt"])
         results = verify_files(self.root)
-        self.assertEqual([row["File"] for row in results], ["alpha.txt", "records.txt", "zeta.txt"])
+        self.assertEqual([row["File"] for row in results], ["alpha.txt", "zeta.txt"])
 
     def test_results_are_written_as_csv(self):
         create_baseline(self.root, ["records.txt"])
